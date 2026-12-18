@@ -6,7 +6,7 @@ A static site that shows where whales travel, drawn from open data. Built with V
 
 | Section | What it shows | Interaction |
 | --- | --- | --- |
-| Migration paths | A slowly turning globe with one line per tagged whale | Rest the pointer on a line: the globe turns and zooms to that whale, the track draws itself from the first day to the last, and that species' call plays (if sound is on) |
+| Migration paths | A slowly turning globe with one line per tagged whale | Drag to turn it (a flick keeps coasting), double-click anywhere to zoom in there, use the +, − and Reset buttons or the keyboard (arrows, + and −, 0). Rest the pointer on a line: the globe turns and zooms to that whale, the track draws itself from the first day to the last, and that species' call plays (if sound is on) |
 | The journey in numbers | Headline totals and an arc chart of the 14 longest journeys | Numbers count up and arcs draw in when scrolled into view |
 | How the tags split | A 10 by 10 dot grid and two bars: humpback share of whales and of distance | Animates once on load. Hover a bar to flip to the other measure |
 | When tags were reporting | Calendar dot grid, one dot per day, sized by whales tracked and coloured by speed | Hover a dot for its day. Species buttons show one block at a time |
@@ -46,6 +46,7 @@ Sound is off until the visitor turns it on. The choice is stored in `localStorag
 
 - The globe projects fixes with a few dot products instead of d3 per point, tests hovers at most once per frame, and paints the sea and coastlines once per view into a cached canvas. Sharper 50 m coastlines load after the page is up and are used once the globe is zoomed and still.
 - Dot charts cache their static layers after the intro and redraw only the dots that are hovered or shrinking back.
+- Dragging or zooming the globe stops its idle spin until Reset. Plain scrolling still scrolls the page; Ctrl or ⌘ plus scroll zooms.
 - Animations respect `prefers-reduced-motion`.
 - Production bundle: about 53 KB of JavaScript and 2 KB of CSS, gzipped, plus the lazy 179 KB land outline.
 

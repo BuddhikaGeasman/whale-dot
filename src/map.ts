@@ -13,7 +13,10 @@ const OVERVIEW = { lon: -70, lat: -22, k: 1 };
 const SPIN_DEG_PER_S = 6;
 const DWELL_MS = 110; // the pointer must rest on a path this long before the globe moves
 const HIT_PX = 9;
-const MAX_ZOOM = 14;
+const MAX_ZOOM = 14; // zoom when the globe fits one journey
+const MANUAL_MAX_ZOOM = 24; // zoom limit for dragging and double-clicking
+const DRAG_PX = 4; // movement before a press becomes a drag instead of a click
+const MAX_LAT = 85;
 const TRAIL_DELAY_MS = 350;
 const MAX_DPR = 2;
 const DETAIL_ZOOM = 1.2; // sharper coastlines only once the globe is zoomed and still
@@ -86,7 +89,7 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
   root.innerHTML = `
     <div class="panel-head">
       <h2>Migration paths</h2>
-      <p>One line per tagged whale, one position per day. Rest the pointer on a line: the globe turns and zooms to that whale's journey, and the track draws itself from the first day to the last.</p>
+      <p>One line per tagged whale, one position per day. Drag to turn the globe and double-click anywhere to zoom in there. Or rest the pointer on a line: the globe turns to that whale's journey and the track draws itself from the first day to the last.</p>
     </div>
     <div class="map-controls">
       <div class="chips" role="group" aria-label="Species">
@@ -97,11 +100,16 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
       </div>
     </div>
     <div class="stage globe">
-      <canvas role="img" aria-label="Globe showing satellite-tag tracks for humpback, blue and sperm whales"></canvas>
+      <canvas role="img" tabindex="0" aria-label="Globe showing satellite-tag tracks for humpback, blue and sperm whales. Arrow keys turn it, plus and minus zoom."></canvas>
       <div class="globe-card" hidden></div>
+      <div class="globe-controls" role="group" aria-label="Globe view">
+        <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button>
+        <button type="button" data-zoom="home">Reset</button>
+      </div>
     </div>
     <p class="now-playing" aria-live="polite"></p>
-    <p class="fine">Distances are straight lines between daily positions, so real swims are longer. Tracks with fewer than 7 days of data are left out. Click empty ocean or move off the globe to zoom back out.</p>`;
+    <p class="fine">Distances are straight lines between daily positions, so real swims are longer. Tracks with fewer than 7 days of data are left out. Press Reset, or move off the globe while following a whale, to zoom back out. Ctrl or ⌘ plus scroll also zooms.</p>`;
 
   const stage = root.querySelector<HTMLElement>(".stage")!;
   const canvas = root.querySelector<HTMLCanvasElement>("canvas")!;
@@ -133,6 +141,12 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
   let moveRaf = 0;
   let last = 0;
   let shownDay = -1;
+  let press: { x: number; y: number } | null = null;
+  let dragged = false;
+  let lastMove = { x: 0, y: 0, t: 0 };
+  const velocity = { lon: 0, lat: 0 }; // degrees per second, for the coast after a flick
+  let coasting = false;
+  let steered = false; // set once someone drags, zooms or lands; stops the idle spin until Reset
 
   const kick = () => {
     if (!raf && visible) raf = requestAnimationFrame(frame);
@@ -211,6 +225,7 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
   function onHit(hit: Prepared | null): void {
     if (hit === hovered) return;
     hovered = hit;
+    canvas.classList.toggle("is-over-path", hit !== null);
     window.clearTimeout(dwellTimer);
     if (!hit) {
       sounds.stop();
@@ -238,14 +253,86 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
     const box = canvas.getBoundingClientRect();
     return pick(e.clientX - box.left, e.clientY - box.top);
   };
+  const clampLat = (lat: number) => Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
+
+  /** Stops following a whale but keeps the globe where it is. */
+  function releaseFocus(): void {
+    window.clearTimeout(dwellTimer);
+    focus = null;
+    card.hidden = true;
+    Object.assign(target, { lon: view.lon, lat: view.lat, k: view.k });
+  }
+
+  function zoomBy(factor: number): void {
+    steered = true;
+    if (focus) releaseFocus();
+    target.k = Math.min(MANUAL_MAX_ZOOM, Math.max(1, target.k * factor));
+    kick();
+  }
+
+  function goHome(): void {
+    resetView();
+    coasting = false;
+    steered = false;
+    Object.assign(target, OVERVIEW);
+    kick();
+  }
+
+  /** The longitude and latitude under a point on the canvas, or null off the globe. */
+  function unproject(x: number, y: number): [number, number] | null {
+    const projection = geoOrthographic()
+      .rotate([-view.lon, -view.lat])
+      .translate([W / 2, H / 2])
+      .scale(R * view.k);
+    const point = projection.invert?.([x, y]);
+    return point && Number.isFinite(point[0]) && Number.isFinite(point[1]) ? point : null;
+  }
+
+  function dragBy(e: PointerEvent): void {
+    const degPerPx = 57.2958 / (R * view.k);
+    const dx = e.clientX - lastMove.x;
+    const dy = e.clientY - lastMove.y;
+    const seconds = Math.max(0.008, (e.timeStamp - lastMove.t) / 1000);
+    view.lon = ((view.lon - dx * degPerPx + 540) % 360) - 180;
+    view.lat = clampLat(view.lat + dy * degPerPx);
+    Object.assign(target, { lon: view.lon, lat: view.lat });
+    velocity.lon = 0.6 * velocity.lon + 0.4 * ((-dx * degPerPx) / seconds);
+    velocity.lat = 0.6 * velocity.lat + 0.4 * ((dy * degPerPx) / seconds);
+    lastMove = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    kick();
+  }
+
   stage.addEventListener("pointerenter", () => {
     pointerInside = true;
   });
   // Hit testing walks every fix, so it runs at most once per frame however fast the pointer moves.
   let moveX = 0;
   let moveY = 0;
+  canvas.addEventListener("pointerdown", (e) => {
+    press = { x: e.clientX, y: e.clientY };
+    dragged = false;
+    coasting = false;
+    velocity.lon = 0;
+    velocity.lat = 0;
+    lastMove = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    if (e.pointerType === "mouse") canvas.setPointerCapture(e.pointerId);
+  });
   canvas.addEventListener("pointermove", (e) => {
     pointerInside = true;
+    if (press && !dragged && Math.hypot(e.clientX - press.x, e.clientY - press.y) > DRAG_PX) {
+      dragged = true;
+      steered = true;
+      canvas.classList.add("is-dragging");
+      canvas.classList.remove("is-over-path");
+      window.clearTimeout(dwellTimer);
+      hovered = null;
+      sounds.stop();
+      if (focus) releaseFocus();
+    }
+    if (dragged) {
+      dragBy(e);
+      return;
+    }
     const box = canvas.getBoundingClientRect();
     moveX = e.clientX - box.left;
     moveY = e.clientY - box.top;
@@ -256,7 +343,21 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
       });
     }
   });
-  canvas.addEventListener("pointerdown", (e) => {
+  const endPress = () => {
+    press = null;
+    dragged = false;
+    canvas.classList.remove("is-dragging");
+  };
+  canvas.addEventListener("pointerup", (e) => {
+    const wasDrag = dragged;
+    endPress();
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    if (wasDrag) {
+      // A flick keeps turning and slows down; a drag that ended at rest stays put.
+      coasting = Math.hypot(velocity.lon, velocity.lat) > 8 && e.timeStamp - lastMove.t < 80;
+      kick();
+      return;
+    }
     const hit = pointerAt(e);
     if (hit) {
       window.clearTimeout(dwellTimer);
@@ -267,6 +368,54 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
       resetView();
     }
   });
+  canvas.addEventListener("pointercancel", endPress);
+  canvas.addEventListener("dblclick", (e) => {
+    const box = canvas.getBoundingClientRect();
+    const point = unproject(e.clientX - box.left, e.clientY - box.top);
+    if (!point) return;
+    steered = true;
+    if (focus) releaseFocus();
+    window.clearTimeout(dwellTimer);
+    Object.assign(target, { lon: point[0], lat: clampLat(point[1]), k: Math.min(MANUAL_MAX_ZOOM, Math.max(2.4, view.k * 2.4)) });
+    kick();
+  });
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!e.ctrlKey && !e.metaKey) return; // plain scrolling still scrolls the page
+      e.preventDefault();
+      zoomBy(Math.exp(-e.deltaY * 0.01));
+    },
+    { passive: false },
+  );
+  canvas.addEventListener("keydown", (e) => {
+    const step = 12 / view.k;
+    const turns: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    const turn = turns[e.key];
+    if (turn) {
+      e.preventDefault();
+      steered = true;
+      if (focus) releaseFocus();
+      coasting = false;
+      Object.assign(target, { lon: view.lon + turn[0], lat: clampLat(view.lat + turn[1]) });
+      kick();
+    } else if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      zoomBy(1.6);
+    } else if (e.key === "-") {
+      e.preventDefault();
+      zoomBy(1 / 1.6);
+    } else if (e.key === "0" || e.key === "Home") {
+      e.preventDefault();
+      goHome();
+    }
+  });
+  root.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      if (btn.dataset.zoom === "home") goHome();
+      else zoomBy(btn.dataset.zoom === "in" ? 1.8 : 1 / 1.8);
+    }),
+  );
   stage.addEventListener("pointerleave", (e) => {
     pointerInside = false;
     if (e.pointerType !== "touch") resetView();
@@ -299,7 +448,18 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
     let busy = false;
     const [lon0, lat0, k0] = [view.lon, view.lat, view.k];
 
-    if (!focus && !pointerInside && !reducedMotion) {
+    if (coasting && !press) {
+      view.lon = ((view.lon + (velocity.lon * dt) / 1000 + 540) % 360) - 180;
+      view.lat = clampLat(view.lat + (velocity.lat * dt) / 1000);
+      const slow = Math.exp(-dt / 380);
+      velocity.lon *= slow;
+      velocity.lat *= slow;
+      Object.assign(target, { lon: view.lon, lat: view.lat });
+      if (Math.hypot(velocity.lon, velocity.lat) < 2) coasting = false;
+      busy = true;
+    }
+    // Idle spin only until someone steers the globe: once they have landed somewhere, it stays there.
+    if (!focus && !pointerInside && !reducedMotion && !coasting && !press && !steered) {
       view.lon += (SPIN_DEG_PER_S * dt) / 1000;
       target.lon = view.lon;
       busy = true;

@@ -92,7 +92,19 @@ h1 { margin: 0; font: 900 clamp(44px, 8vw, 104px)/0.95 var(--sans); letter-spaci
 .stage { position: relative; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .stage canvas { display: block; width: 100%; }
 .globe { background: radial-gradient(ellipse at 50% 45%, #120a1a 0%, var(--bg) 70%); }
-.globe canvas { touch-action: pan-y; }
+.globe canvas { touch-action: pan-y; cursor: grab; }
+.globe canvas.is-over-path { cursor: pointer; }
+.globe canvas.is-dragging { cursor: grabbing; }
+.globe canvas:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+.globe-controls { position: absolute; right: 14px; bottom: 14px; z-index: 2; display: flex; gap: 6px; }
+.globe-controls button {
+  min-width: 36px; height: 36px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: rgba(5, 4, 7, 0.82); backdrop-filter: blur(6px);
+  color: var(--text); font: 16px var(--mono);
+}
+.globe-controls button:last-child { font-size: 13px; }
+.globe-controls button:hover { border-color: var(--orange); color: var(--yellow); }
+.globe-controls button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .scroll { overflow-x: auto; border-radius: 14px; }
 .flow-stage { min-width: 560px; }
 .share-stage { padding: 0; }
