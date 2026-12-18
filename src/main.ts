@@ -1,13 +1,13 @@
 import "./style.css";
 import { WhaleSounds } from "./audio";
-import { loadJson, type DensityFile, type SoundCredits, type TracksFile } from "./data";
+import { loadJson, type DensityFile, type SoundCredit, type SoundCredits, type TracksFile } from "./data";
 import { mountDensity } from "./density";
 import { mountFlow } from "./flow";
 import { mountMap } from "./map";
 import { mountShare } from "./share";
 import { mountSoundPanel } from "./sound-panel";
 import { mountSummary } from "./summary";
-import { SPECIES } from "./palette";
+import { WHALES, type WhaleId } from "./palette";
 
 const el = (id: string) => document.getElementById(id)!;
 
@@ -24,7 +24,7 @@ mountMap(el("map"), tracksFile.tracks, sounds);
 mountSummary(el("summary"), tracksFile.tracks);
 mountShare(el("share"), tracksFile.tracks);
 mountFlow(el("flow"), tracksFile.tracks);
-mountDensity(el("density"), density);
+mountDensity(el("density"), density, sounds);
 mountCredits(el("credits"));
 
 // Every toggle button on the page (header and the hint under the map) shares one state.
@@ -39,7 +39,7 @@ sounds.subscribe(({ enabled }) => {
 });
 
 function mountCredits(root: HTMLElement): void {
-  const label = (id: string) => SPECIES.find((s) => s.id === id)?.label ?? id;
+  const label = (id: WhaleId) => WHALES.find((w) => w.id === id)?.label ?? id;
   root.innerHTML = `
     <div class="panel-head"><h2>Data and sound credits</h2><p>Everything here is open data. Processed files were built on ${tracksFile.generated}.</p></div>
     <div class="credits-grid">
@@ -56,7 +56,7 @@ function mountCredits(root: HTMLElement): void {
       </div>
       <div>
         <h3>Whale sounds</h3>
-        <ul>${Object.entries(soundCredits)
+        <ul>${(Object.entries(soundCredits) as [WhaleId, SoundCredit][])
           .map(
             ([id, c]) =>
               `<li>${label(id)}: <a href="${c.sourceUrl}">${c.title}</a> by ${c.creator}, <a href="${c.licenseUrl}">${c.license}</a>.${c.note ? ` ${c.note}` : ""} Clips are trimmed to ${Math.round(c.seconds)} seconds, volume-normalised and looped seamlessly.</li>`,

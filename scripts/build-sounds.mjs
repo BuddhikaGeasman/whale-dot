@@ -47,24 +47,63 @@ const CLIPS = [
     origin: "https://www.fisheries.noaa.gov/west-coast/science-data/marine-mammal-sounds",
     note: "",
   },
+  {
+    species: "orca",
+    url: "https://upload.wikimedia.org/wikipedia/commons/e/eb/Killer_whale_residents_broadband.ogg",
+    page: "https://commons.wikimedia.org/wiki/File:Killer_whale_residents_broadband.ogg",
+    seconds: 4,
+    title: "Killer whale calls, Glacier Bay",
+    creator: "US National Park Service",
+    license: "Public domain (US government work)",
+    licenseUrl: "https://commons.wikimedia.org/wiki/Template:PD-USGov-NPS",
+    origin: "Hydrophone near the mouth of Glacier Bay, Alaska",
+    note: "",
+  },
+  {
+    species: "fin",
+    url: "https://www.fisheries.noaa.gov/s3/2023-04/Baph-song-NOAA-PAGroup-05-x5speed-fin-clip.mp3",
+    page: "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+    seconds: 4,
+    title: "Fin whale song",
+    creator: "NOAA Northeast Fisheries Science Center, Passive Acoustics Branch",
+    license: "Public domain (US government work)",
+    licenseUrl: "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+    origin: "NOAA Fisheries, Sounds in the Ocean: marine mammals",
+    note: "Played 5 times faster by NOAA so the low-frequency song is audible.",
+  },
+  {
+    species: "right",
+    url: "https://www.fisheries.noaa.gov/s3/2023-04/Eugl-upcall-NOAA-PAGroup-01-right-clip-1.mp3",
+    page: "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+    seconds: 4,
+    title: "North Atlantic right whale upcall",
+    creator: "NOAA Northeast Fisheries Science Center, Passive Acoustics Branch",
+    license: "Public domain (US government work)",
+    licenseUrl: "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+    origin: "NOAA Fisheries, Sounds in the Ocean: marine mammals",
+    note: "",
+  },
 ];
 
 const SAMPLE_RATE = 22050;
 const WINDOW_SECONDS = 0.25;
 const CROSSFADE_SECONDS = 0.5; // the end of each clip blends into its start so it can loop without a click
 
-async function download(file) {
+// A clip is either a Wikimedia Commons file (commonsFile) or a direct download (url, with page as its credit link).
+async function download(clip) {
+  const file = clip.commonsFile ?? clip.url.split("/").pop();
   const dest = resolve(rawDir, file);
   if (existsSync(dest)) return dest;
-  const url = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}`;
+  const url = clip.url ?? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}`;
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(url, { headers: { "user-agent": "whale-dot (github.com/buddhikageasman/whale-dot)" }, redirect: "follow" });
     if (res.ok) {
       await writeFile(dest, Buffer.from(await res.arrayBuffer()));
       return dest;
     }
-    if (attempt >= 5) throw new Error(`${res.status} ${url}`);
-    await new Promise((r) => setTimeout(r, 15000));
+    if (attempt >= 3) throw new Error(`${res.status} ${url}`);
+    const retryAfter = Number(res.headers.get("retry-after")); // Wikimedia asks scrapers to wait, sometimes 10 minutes
+    await new Promise((r) => setTimeout(r, Math.min(retryAfter || 15, 900) * 1000));
   }
 }
 
@@ -94,7 +133,7 @@ await mkdir(rawDir, { recursive: true });
 await mkdir(soundDir, { recursive: true });
 const credits = {};
 for (const clip of CLIPS) {
-  const input = await download(clip.commonsFile);
+  const input = await download(clip);
   const { start, totalSeconds } = loudestStart(input, clip.seconds + CROSSFADE_SECONDS);
   const seconds = Math.min(clip.seconds, totalSeconds - CROSSFADE_SECONDS);
   const xf = CROSSFADE_SECONDS;
@@ -123,7 +162,7 @@ for (const clip of CLIPS) {
     licenseUrl: clip.licenseUrl,
     origin: clip.origin,
     note: clip.note,
-    sourceUrl: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(clip.commonsFile.replaceAll(" ", "_"))}`,
+    sourceUrl: clip.page ?? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(clip.commonsFile.replaceAll(" ", "_"))}`,
     sourceStart: start,
   };
   console.log(`${clip.species}: ${seconds}s from ${start}s of ${totalSeconds.toFixed(1)}s`);

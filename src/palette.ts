@@ -35,3 +35,22 @@ export const SPECIES: readonly Species[] = [
 ];
 
 export const speciesById = (id: SpeciesId): Species => SPECIES.find((s) => s.id === id)!;
+
+/** Every species the presence map and the sounds cover. Only the three tagged species have tracks. */
+export type WhaleId = SpeciesId | "fin" | "orca" | "gray" | "right";
+
+interface Whale {
+  id: WhaleId;
+  label: string;
+  latin: string;
+}
+
+export const WHALES: readonly Whale[] = [
+  ...SPECIES.map(({ id, label, latin }): Whale => ({ id, label, latin })),
+  { id: "fin", label: "Fin whale", latin: "Balaenoptera physalus" },
+  { id: "orca", label: "Orca", latin: "Orcinus orca" },
+  { id: "gray", label: "Gray whale", latin: "Eschrichtius robustus" },
+  { id: "right", label: "Right whale", latin: "Eubalaena glacialis" },
+];
+
+export const whaleById = (id: WhaleId): Whale => WHALES.find((w) => w.id === id)!;

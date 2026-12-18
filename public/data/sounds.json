@@ -34,5 +34,41 @@
     "note": "",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sperm_Whale_Normal_Clicks.ogg",
     "sourceStart": 63.5
+  },
+  "orca": {
+    "file": "sounds/orca.mp3",
+    "seconds": 4,
+    "title": "Killer whale calls, Glacier Bay",
+    "creator": "US National Park Service",
+    "license": "Public domain (US government work)",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NPS",
+    "origin": "Hydrophone near the mouth of Glacier Bay, Alaska",
+    "note": "",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Killer_whale_residents_broadband.ogg",
+    "sourceStart": 2
+  },
+  "fin": {
+    "file": "sounds/fin.mp3",
+    "seconds": 4,
+    "title": "Fin whale song",
+    "creator": "NOAA Northeast Fisheries Science Center, Passive Acoustics Branch",
+    "license": "Public domain (US government work)",
+    "licenseUrl": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+    "origin": "NOAA Fisheries, Sounds in the Ocean: marine mammals",
+    "note": "Played 5 times faster by NOAA so the low-frequency song is audible.",
+    "sourceUrl": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+    "sourceStart": 9
+  },
+  "right": {
+    "file": "sounds/right.mp3",
+    "seconds": 4,
+    "title": "North Atlantic right whale upcall",
+    "creator": "NOAA Northeast Fisheries Science Center, Passive Acoustics Branch",
+    "license": "Public domain (US government work)",
+    "licenseUrl": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+    "origin": "NOAA Fisheries, Sounds in the Ocean: marine mammals",
+    "note": "",
+    "sourceUrl": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+    "sourceStart": 4.5
   }
 }

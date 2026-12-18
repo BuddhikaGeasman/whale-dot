@@ -11,6 +11,10 @@ const SPECIES = {
   humpback: "Megaptera novaeangliae",
   blue: "Balaenoptera musculus",
   sperm: "Physeter macrocephalus",
+  fin: "Balaenoptera physalus",
+  orca: "Orcinus orca",
+  gray: "Eschrichtius robustus",
+  right: "Eubalaena glacialis", // North Atlantic right whale
 };
 const GRID_PRECISION = 3; // geohash precision 3 on OBIS: 1.40625 x 1.40625 degree cells
 const CELL_DEGREES = 1.40625;

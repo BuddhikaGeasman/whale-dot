@@ -2,7 +2,9 @@ import { geoEquirectangular, geoPath } from "d3-geo";
 import type { DensityFile } from "./data";
 import { DotChart, type Dot, type Label } from "./dots";
 import { land } from "./land";
-import { MAP, RAMP_GRADIENT, ramp, SPECIES, speciesById, type SpeciesId } from "./palette";
+import type { WhaleSounds } from "./audio";
+import { mountNowPlaying } from "./now-playing";
+import { MAP, RAMP_GRADIENT, ramp, WHALES, whaleById, type WhaleId } from "./palette";
 
 const nf = new Intl.NumberFormat("en-US");
 const TOP_LAT = 85;
@@ -21,7 +23,7 @@ interface Patch {
 
 const degrees = (v: number, pos: string, neg: string) => `${Math.abs(Math.round(v * 10) / 10)}°${v >= 0 ? pos : neg}`;
 
-function mergeCells(data: DensityFile, id: SpeciesId): { patches: Patch[]; max: number } {
+function mergeCells(data: DensityFile, id: WhaleId): { patches: Patch[]; max: number } {
   const size = data.cellDegrees * MERGE;
   const bins = new Map<string, { col: number; row: number; n: number }>();
   for (const [lon, lat, n] of data.species[id].cells) {
@@ -42,26 +44,28 @@ function mergeCells(data: DensityFile, id: SpeciesId): { patches: Patch[]; max: 
   return { patches, max: sorted.at(-1)!.n };
 }
 
-export function mountDensity(root: HTMLElement, data: DensityFile): void {
-  let active: SpeciesId = "humpback";
-  const merged = new Map(SPECIES.map((s) => [s.id, mergeCells(data, s.id)]));
+export function mountDensity(root: HTMLElement, data: DensityFile, sounds: WhaleSounds): void {
+  let active: WhaleId = "humpback";
+  const merged = new Map(WHALES.map((w) => [w.id, mergeCells(data, w.id)]));
 
   root.innerHTML = `
     <div class="panel-head">
       <h2>Where whales are seen</h2>
-      <p>Each dot is a patch of ocean about ${(data.cellDegrees * MERGE).toFixed(1)}° wide. Bigger, warmer dots hold more sighting and survey records. Hover a dot for the details.</p>
+      <p>Each dot is a patch of ocean about ${(data.cellDegrees * MERGE).toFixed(1)}° wide. Bigger, warmer dots hold more sighting and survey records. Hover a dot for the details, and to hear that species.</p>
     </div>
     <div class="map-controls">
       <div class="chips" role="group" aria-label="Species">
-        ${SPECIES.map(
-          (s) =>
-            `<button class="chip" type="button" data-density="${s.id}" aria-pressed="${s.id === active}">${s.label}<small>${nf.format(data.species[s.id].records)}</small></button>`,
+        ${WHALES.map(
+          (w) =>
+            `<button class="chip" type="button" data-density="${w.id}" aria-pressed="${w.id === active}">${w.label}<small>${nf.format(data.species[w.id].records)}</small></button>`,
         ).join("")}
       </div>
       <div class="scale" aria-hidden="true"><span>few records</span><i style="background:${RAMP_GRADIENT}"></i><span>many</span></div>
     </div>
     <div class="stage"></div>
-    <p class="fine">Counts are OBIS records per grid cell, shown on a log scale. Records come from many surveys, so dots show where people looked as well as where whales are.</p>`;
+    <p class="now-playing"></p>
+    <p class="fine" data-silent hidden>There is no open recording of a gray whale, so this species is silent.</p>
+    <p class="fine">Right whale here means the North Atlantic right whale. Counts are OBIS records per grid cell, shown on a log scale. Records come from many surveys, so dots show where people looked as well as where whales are.</p>`;
 
   const chart = new DotChart<Patch>({
     stage: root.querySelector<HTMLElement>(".stage")!,
@@ -111,18 +115,23 @@ export function mountDensity(root: HTMLElement, data: DensityFile): void {
       ctx.stroke();
     },
     tooltip(p) {
-      const sp = speciesById(active);
+      const sp = whaleById(active);
       return `<strong>${sp.label}</strong>
         <span>${degrees(p.lat0, "N", "S")} to ${degrees(p.lat1, "N", "S")}, ${degrees(p.lon0, "E", "W")} to ${degrees(p.lon1, "E", "W")}</span>
         <span>${nf.format(p.n)} records</span>
         <span>${p.share < 0.0001 ? "under 0.01" : (p.share * 100).toFixed(p.share < 0.01 ? 2 : 1)}% of all mapped records</span>
         <span>Busier than ${Math.round(p.busierThan * 100)}% of mapped patches</span>`;
     },
+    onHover: (patch) => (patch ? sounds.play(active) : sounds.stop()),
   });
+  mountNowPlaying(root.querySelector<HTMLElement>(".now-playing")!, sounds, "dot");
+  const silentNote = root.querySelector<HTMLElement>("[data-silent]")!;
 
   root.querySelectorAll<HTMLButtonElement>("[data-density]").forEach((btn) =>
     btn.addEventListener("click", () => {
-      active = btn.dataset.density as SpeciesId;
+      active = btn.dataset.density as WhaleId;
+      sounds.stop();
+      silentNote.hidden = sounds.credit(active) !== undefined;
       root.querySelectorAll<HTMLButtonElement>("[data-density]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
       chart.refresh();
     }),

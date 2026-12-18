@@ -1,4 +1,4 @@
-import type { SpeciesId } from "./palette";
+import type { SpeciesId, WhaleId } from "./palette";
 
 export interface Track {
   id: string;
@@ -29,7 +29,7 @@ export interface TracksFile {
 export interface DensityFile {
   generated: string;
   cellDegrees: number;
-  species: Record<SpeciesId, { scientificName: string; records: number; cells: [number, number, number][] }>;
+  species: Record<WhaleId, { scientificName: string; records: number; cells: [number, number, number][] }>;
 }
 
 export interface SoundCredit {
@@ -44,7 +44,8 @@ export interface SoundCredit {
   sourceUrl: string;
 }
 
-export type SoundCredits = Record<SpeciesId, SoundCredit>;
+/** Gray whales have no open recording, so they are missing here. */
+export type SoundCredits = Partial<Record<WhaleId, SoundCredit>>;
 
 export const assetUrl = (path: string): string => `${import.meta.env.BASE_URL}${path}`;
 

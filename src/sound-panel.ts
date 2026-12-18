@@ -1,8 +1,8 @@
 import type { SoundMode, WhaleSounds } from "./audio";
-import { SPECIES, type SpeciesId } from "./palette";
+import { WHALES, type WhaleId } from "./palette";
 
 const MODE_HELP = {
-  hover: "One species at a time: the one whose line you are on. The sound carries on from where it was when you move to another line.",
+  hover: "One species at a time: the one whose line or dot you are on. The sound carries on from where it was when you move to another.",
   mix: "All species play quietly together, and the one you hover comes forward. Set each level below.",
 } as const;
 
@@ -19,10 +19,12 @@ export function mountSoundPanel(root: HTMLElement, sounds: WhaleSounds): void {
         <button class="chip" type="button" data-mode="mix" aria-pressed="false">Mix</button>
       </div>
       <p class="fine" data-mode-help></p>
-      ${SPECIES.map(
-        (s) =>
-          `<label class="sound-row"><span><i style="background:${s.color}"></i>${s.label.replace(" whale", "")}</span><input type="range" min="0" max="100" step="1" data-level="${s.id}" /><output></output></label>`,
-      ).join("")}
+      ${WHALES.filter((w) => sounds.credit(w.id))
+        .map(
+          (w) =>
+            `<label class="sound-row"><span>${w.label.replace(" whale", "")}</span><input type="range" min="0" max="100" step="1" data-level="${w.id}" /><output></output></label>`,
+        )
+        .join("")}
     </div>`;
 
   const toggle = root.querySelector<HTMLButtonElement>(".sound-settings")!;
@@ -52,12 +54,12 @@ export function mountSoundPanel(root: HTMLElement, sounds: WhaleSounds): void {
     input.nextElementSibling!.textContent = `${Math.round(value * 100)}%`;
   };
   volume.addEventListener("input", () => sounds.setVolume(Number(volume.value) / 100));
-  levels.forEach((input) => input.addEventListener("input", () => sounds.setLevel(input.dataset.level as SpeciesId, Number(input.value) / 100)));
+  levels.forEach((input) => input.addEventListener("input", () => sounds.setLevel(input.dataset.level as WhaleId, Number(input.value) / 100)));
   modes.forEach((btn) => btn.addEventListener("click", () => sounds.setMode(btn.dataset.mode as SoundMode)));
 
   sounds.subscribe((state) => {
     show(volume, state.volume);
-    levels.forEach((input) => show(input, state.levels[input.dataset.level as SpeciesId]));
+    levels.forEach((input) => show(input, state.levels[input.dataset.level as WhaleId]));
     modes.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.mode === state.mode)));
     help.textContent = MODE_HELP[state.mode];
   });

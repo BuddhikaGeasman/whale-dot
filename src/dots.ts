@@ -33,6 +33,8 @@ interface DotChartOptions<T> {
   layout: (width: number) => Layout<T>;
   underlay?: (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
   tooltip: (data: T) => string;
+  /** Called with the hovered dot's data, or null when the pointer leaves it. */
+  onHover?: (data: T | null) => void;
 }
 
 const SWEEP_MS = 800; // the intro sweeps left to right over this long
@@ -266,6 +268,7 @@ export class DotChart<T> {
     this.hover = index;
     if (index >= 0) this.active.add(index);
     const data = index >= 0 ? this.layout.dots[index].data : undefined;
+    this.opts.onHover?.(data ?? null);
     this.canvas.style.cursor = index >= 0 ? "pointer" : "default";
     if (data === undefined) {
       this.tip.hidden = true;

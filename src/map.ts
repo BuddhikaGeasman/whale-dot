@@ -4,6 +4,7 @@ import { clamp01, reducedMotion } from "./anim";
 import type { WhaleSounds } from "./audio";
 import type { Track } from "./data";
 import { land as coarseLand, loadDetailedLand } from "./land";
+import { mountNowPlaying } from "./now-playing";
 import { MAP, SPECIES, speciesById, type SpeciesId } from "./palette";
 
 const nf = new Intl.NumberFormat("en-US");
@@ -677,25 +678,7 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
     }),
   );
 
-  sounds.subscribe(({ enabled, playing, blocked, mode }) => {
-    if (playing) {
-      const credit = sounds.credit(playing);
-      nowPlaying.className = "now-playing is-on";
-      nowPlaying.innerHTML = credit
-        ? `<b>${mode === "mix" ? "Featuring" : "Now playing"}</b> ${credit.title} · ${credit.creator} · ${credit.license}${credit.note ? ` · ${credit.note}` : ""}`
-        : "";
-    } else if (enabled && blocked) {
-      nowPlaying.className = "now-playing";
-      nowPlaying.textContent = "Your browser needs one click on the page before it will play sound. Click anywhere, then hover a path.";
-    } else if (enabled) {
-      nowPlaying.className = "now-playing";
-      nowPlaying.textContent =
-        mode === "mix" ? "Mix is on: every species plays quietly. Hover a path to bring that species forward." : "Sound is on. Hover a path to hear that species.";
-    } else {
-      nowPlaying.className = "now-playing";
-      nowPlaying.innerHTML = `Sound is off. <button type="button" class="link" data-sound-toggle>Turn it on</button>, then hover a path.`;
-    }
-  });
+  mountNowPlaying(nowPlaying, sounds, "path");
 
   new ResizeObserver(relayout).observe(stage);
   new IntersectionObserver(([entry]) => {

@@ -1,5 +1,5 @@
 import { assetUrl, type SoundCredit, type SoundCredits } from "./data";
-import { SPECIES, type SpeciesId } from "./palette";
+import { WHALES, type WhaleId } from "./palette";
 
 const ENABLED_KEY = "whale-dot:sound";
 const PREFS_KEY = "whale-dot:sound-mix";
@@ -10,7 +10,7 @@ const MIX_RESTING = 0.5; // mix mode: level of every species when no line is hov
 const MIX_BEHIND = 0.2; // mix mode: level of the other species while one line is hovered
 
 export type SoundMode = "hover" | "mix";
-type Levels = Record<SpeciesId, number>;
+type Levels = Record<WhaleId, number>;
 
 interface Prefs {
   volume: number;
@@ -21,7 +21,7 @@ interface Prefs {
 interface SoundState {
   enabled: boolean;
   /** The species whose line is under the pointer and is audible. */
-  playing: SpeciesId | null;
+  playing: WhaleId | null;
   /** The browser refuses to run audio until the visitor clicks the page. */
   blocked: boolean;
   mode: SoundMode;
@@ -44,14 +44,14 @@ function readEnabled(): boolean {
 }
 
 function readPrefs(): Prefs {
-  const levels = Object.fromEntries(SPECIES.map((s) => [s.id, 1])) as Levels;
+  const levels = Object.fromEntries(WHALES.map((w) => [w.id, 1])) as Levels;
   const prefs: Prefs = { volume: 0.8, mode: "hover", levels };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "null") as Partial<Prefs> | null;
     if (saved) {
       prefs.volume = clamp01(saved.volume, prefs.volume);
       if (saved.mode === "mix") prefs.mode = "mix";
-      for (const s of SPECIES) levels[s.id] = clamp01(saved.levels?.[s.id], 1);
+      for (const w of WHALES) levels[w.id] = clamp01(saved.levels?.[w.id], 1);
     }
   } catch {
     /* unreadable or unavailable storage: defaults */
@@ -70,9 +70,9 @@ export class WhaleSounds {
   private prefs = readPrefs();
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private voices = new Map<SpeciesId, GainNode>();
+  private voices = new Map<WhaleId, GainNode>();
   private loading: Promise<void> | null = null;
-  private hovered: SpeciesId | null = null;
+  private hovered: WhaleId | null = null;
   private leaveTimer = 0;
   private listeners = new Set<(state: SoundState) => void>();
 
@@ -91,7 +91,7 @@ export class WhaleSounds {
     });
   }
 
-  credit(id: SpeciesId): SoundCredit | undefined {
+  credit(id: WhaleId): SoundCredit | undefined {
     return this.credits[id];
   }
 
@@ -127,14 +127,14 @@ export class WhaleSounds {
     this.changed();
   }
 
-  setLevel(id: SpeciesId, level: number): void {
+  setLevel(id: WhaleId, level: number): void {
     this.prefs.levels[id] = clamp01(level, this.prefs.levels[id]);
     this.changed();
   }
 
   /** A line of this species is under the pointer. Cancels a pending fade-out from the previous line. */
-  play(id: SpeciesId): void {
-    if (!this.enabled) return;
+  play(id: WhaleId): void {
+    if (!this.enabled || !this.credits[id]) return; // a species without a recording stays silent
     window.clearTimeout(this.leaveTimer);
     this.hovered = id;
     this.applyGains();
@@ -171,7 +171,7 @@ export class WhaleSounds {
 
   private load(): Promise<void> {
     this.loading ??= Promise.all(
-      (Object.entries(this.credits) as [SpeciesId, SoundCredit][]).map(async ([id, credit]) => {
+      (Object.entries(this.credits) as [WhaleId, SoundCredit][]).map(async ([id, credit]) => {
         const ctx = this.ctx!;
         const res = await fetch(assetUrl(credit.file));
         const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
@@ -193,7 +193,7 @@ export class WhaleSounds {
     return this.loading;
   }
 
-  private levelOf(id: SpeciesId): number {
+  private levelOf(id: WhaleId): number {
     if (!this.enabled) return 0;
     const level = this.prefs.levels[id];
     if (this.prefs.mode === "hover") return this.hovered === id ? level : 0;
