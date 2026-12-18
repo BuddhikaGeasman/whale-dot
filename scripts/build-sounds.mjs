@@ -1,4 +1,4 @@
-// Downloads the source recordings from Wikimedia Commons, cuts the loudest 3 to 4 seconds
+// Downloads the source recordings from Wikimedia Commons, cuts the loudest 3 to 4 seconds (made to loop seamlessly)
 // of each, and writes public/sounds/*.mp3 plus public/data/sounds.json with the credits.
 // Needs ffmpeg on PATH. Usage: node scripts/build-sounds.mjs
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -51,6 +51,7 @@ const CLIPS = [
 
 const SAMPLE_RATE = 22050;
 const WINDOW_SECONDS = 0.25;
+const CROSSFADE_SECONDS = 0.5; // the end of each clip blends into its start so it can loop without a click
 
 async function download(file) {
   const dest = resolve(rawDir, file);
@@ -94,13 +95,23 @@ await mkdir(soundDir, { recursive: true });
 const credits = {};
 for (const clip of CLIPS) {
   const input = await download(clip.commonsFile);
-  const { start, totalSeconds } = loudestStart(input, clip.seconds);
-  const seconds = Math.min(clip.seconds, totalSeconds);
+  const { start, totalSeconds } = loudestStart(input, clip.seconds + CROSSFADE_SECONDS);
+  const seconds = Math.min(clip.seconds, totalSeconds - CROSSFADE_SECONDS);
+  const xf = CROSSFADE_SECONDS;
+  // Cut seconds + xf. The first xf seconds are mixed with the extra xf seconds after the end
+  // (fading in against fading out), so the last sample flows straight into the first.
+  const filter = [
+    "[0:a]loudnorm=I=-20:TP=-2:LRA=7,asplit=3[h][t][b]",
+    `[h]atrim=0:${xf},asetpts=PTS-STARTPTS,afade=t=in:d=${xf}[hf]`,
+    `[t]atrim=${seconds}:${seconds + xf},asetpts=PTS-STARTPTS,afade=t=out:d=${xf}[tf]`,
+    `[b]atrim=${xf}:${seconds},asetpts=PTS-STARTPTS[bd]`,
+    "[hf][tf]amix=inputs=2:normalize=0[ov]",
+    "[ov][bd]concat=n=2:v=0:a=1[out]",
+  ].join(";");
   const out = resolve(soundDir, `${clip.species}.mp3`);
   execFileSync("ffmpeg", [
-    "-v", "error", "-y", "-ss", String(start), "-t", String(seconds), "-i", input,
-    "-ac", "1", "-ar", "32000",
-    "-af", `loudnorm=I=-20:TP=-2:LRA=7,afade=t=in:d=0.08,afade=t=out:st=${Math.max(0, seconds - 0.4)}:d=0.4`,
+    "-v", "error", "-y", "-ss", String(start), "-t", String(seconds + xf), "-i", input,
+    "-ac", "1", "-ar", "32000", "-filter_complex", filter, "-map", "[out]",
     "-c:a", "libmp3lame", "-b:a", "56k", out,
   ]);
   credits[clip.species] = {

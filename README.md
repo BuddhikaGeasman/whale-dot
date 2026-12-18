@@ -40,7 +40,16 @@ Not used: Movebank (downloads need a login) and Happywhale (its GBIF records are
 
 ## Sound
 
-Sound is off until the visitor turns it on. The choice is stored in `localStorage` under `whale-dot:sound`. Hovering a path plays that species' clip (3 to 4 seconds, fading in and out), and only one clip plays at a time. Browsers block audio until the first click on a page, and the page says so. Credits are listed on the page.
+Sound is off until the visitor turns it on. All clips live in one continuous soundscape: each species' clip loops quietly from the moment sound is on, and hovering a line only changes how loud each loop is. Moving from one line to another therefore never restarts a clip. Clips are cut so the end blends into the start without a click.
+
+The sliders button next to the sound toggle opens a panel with:
+
+- **Volume** for everything.
+- **Follow hover:** only the species whose line is under the pointer is audible.
+- **Mix:** every species plays at half level, and the hovered one comes forward.
+- **A level for each species.**
+
+The on/off choice is stored in `localStorage` under `whale-dot:sound`, and the mix settings under `whale-dot:sound-mix`. Browsers block audio until the first click on a page, and the page says so. Credits are listed on the page.
 
 ## Performance notes
 

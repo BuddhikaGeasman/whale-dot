@@ -9,7 +9,7 @@
     "origin": "Acoustic File S3, PLOS ONE (2013), doi:10.1371/journal.pone.0079422",
     "note": "",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Humpback-Whale-Song-on-the-Southern-Ocean-Feeding-Grounds-Implications-for-Cultural-Transmission-pone.0079422.s003.oga",
-    "sourceStart": 43.5
+    "sourceStart": 43.25
   },
   "blue": {
     "file": "sounds/blue.mp3",
@@ -21,7 +21,7 @@
     "origin": "https://www.pmel.noaa.gov/acoustics/whales/sounds/sounds_whales_blue.html",
     "note": "Sped up 10 times by NOAA so the low-frequency call is audible.",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Blue_Whale_South_Pacific.ogg",
-    "sourceStart": 4.25
+    "sourceStart": 3.75
   },
   "sperm": {
     "file": "sounds/sperm.mp3",
@@ -33,6 +33,6 @@
     "origin": "https://www.fisheries.noaa.gov/west-coast/science-data/marine-mammal-sounds",
     "note": "",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sperm_Whale_Normal_Clicks.ogg",
-    "sourceStart": 64
+    "sourceStart": 63.5
   }
 }

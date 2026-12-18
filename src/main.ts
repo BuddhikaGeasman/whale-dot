@@ -5,6 +5,7 @@ import { mountDensity } from "./density";
 import { mountFlow } from "./flow";
 import { mountMap } from "./map";
 import { mountShare } from "./share";
+import { mountSoundPanel } from "./sound-panel";
 import { mountSummary } from "./summary";
 import { SPECIES } from "./palette";
 
@@ -17,6 +18,7 @@ const [tracksFile, density, soundCredits] = await Promise.all([
 ]);
 
 const sounds = new WhaleSounds(soundCredits);
+mountSoundPanel(document.querySelector<HTMLElement>("[data-sound-settings]")!, sounds);
 
 mountMap(el("map"), tracksFile.tracks, sounds);
 mountSummary(el("summary"), tracksFile.tracks);
@@ -57,7 +59,7 @@ function mountCredits(root: HTMLElement): void {
         <ul>${Object.entries(soundCredits)
           .map(
             ([id, c]) =>
-              `<li>${label(id)}: <a href="${c.sourceUrl}">${c.title}</a> by ${c.creator}, <a href="${c.licenseUrl}">${c.license}</a>.${c.note ? ` ${c.note}` : ""} Clips are trimmed to ${Math.round(c.seconds)} seconds and volume-normalised.</li>`,
+              `<li>${label(id)}: <a href="${c.sourceUrl}">${c.title}</a> by ${c.creator}, <a href="${c.licenseUrl}">${c.license}</a>.${c.note ? ` ${c.note}` : ""} Clips are trimmed to ${Math.round(c.seconds)} seconds, volume-normalised and looped seamlessly.</li>`,
           )
           .join("")}</ul>
       </div>

@@ -677,19 +677,20 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
     }),
   );
 
-  sounds.subscribe(({ enabled, playing, blocked }) => {
+  sounds.subscribe(({ enabled, playing, blocked, mode }) => {
     if (playing) {
       const credit = sounds.credit(playing);
       nowPlaying.className = "now-playing is-on";
       nowPlaying.innerHTML = credit
-        ? `<b>Now playing</b> ${credit.title} · ${credit.creator} · ${credit.license}${credit.note ? ` · ${credit.note}` : ""}`
+        ? `<b>${mode === "mix" ? "Featuring" : "Now playing"}</b> ${credit.title} · ${credit.creator} · ${credit.license}${credit.note ? ` · ${credit.note}` : ""}`
         : "";
     } else if (enabled && blocked) {
       nowPlaying.className = "now-playing";
       nowPlaying.textContent = "Your browser needs one click on the page before it will play sound. Click anywhere, then hover a path.";
     } else if (enabled) {
       nowPlaying.className = "now-playing";
-      nowPlaying.textContent = "Sound is on. Hover a path to hear that species.";
+      nowPlaying.textContent =
+        mode === "mix" ? "Mix is on: every species plays quietly. Hover a path to bring that species forward." : "Sound is on. Hover a path to hear that species.";
     } else {
       nowPlaying.className = "now-playing";
       nowPlaying.innerHTML = `Sound is off. <button type="button" class="link" data-sound-toggle>Turn it on</button>, then hover a path.`;
