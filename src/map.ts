@@ -130,6 +130,7 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
   let backgroundKey = "";
   let backgroundDetailed = false;
   let focus: Prepared | null = null;
+  let focusFlew = false; // true when the camera flew to `focus`; false when it is only a highlight in place
   let focusAt = 0;
   let progress = 1;
   let dim = 0;
@@ -169,13 +170,19 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
     return { lon: p.center[0], lat: p.center[1], k };
   }
 
-  function setFocus(p: Prepared | null): void {
+  /**
+   * One whale is shown in the card. With `fly` the camera turns and zooms to it and the track draws
+   * itself in; without it the line is only highlighted where it already is.
+   */
+  function setFocus(p: Prepared | null, fly = true): void {
+    const flewBefore = focusFlew;
     focus = p;
+    focusFlew = p !== null && fly;
     if (p) {
       focusAt = performance.now();
-      progress = reducedMotion ? 1 : 0;
+      progress = reducedMotion || !fly ? 1 : 0;
       shownDay = -1;
-      Object.assign(target, focusView(p));
+      if (fly) Object.assign(target, focusView(p));
       const sp = speciesById(p.track.sp);
       card.hidden = false;
       card.innerHTML = `<strong><i style="background:${sp.color}"></i>${sp.label}</strong>
@@ -183,9 +190,8 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
         <span>${nf.format(p.track.days)} days · ${fmtMonth(p.track.start)} to ${fmtMonth(p.track.end)}</span>
         <span class="card-day"><b data-date></b></span>`;
     } else {
-      target.lon = view.lon;
-      target.lat = OVERVIEW.lat;
-      target.k = 1;
+      // Only a flight that nobody has steered since zooms back out. Otherwise the view stays put.
+      if (flewBefore && !steered) Object.assign(target, { lon: view.lon, lat: OVERVIEW.lat, k: 1 });
       card.hidden = true;
     }
     kick();
@@ -235,11 +241,17 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
       sounds.play(hit.track.sp);
       return;
     }
-    dwellTimer = window.setTimeout(() => {
-      if (hovered !== hit) return;
-      setFocus(hit);
-      sounds.play(hit.track.sp);
-    }, DWELL_MS);
+    // Before anyone has steered, resting on a line flies to it. After that, hover only highlights
+    // the line where it is, so the globe never moves under a pointer that is looking around.
+    const fly = !steered && focus === null;
+    dwellTimer = window.setTimeout(
+      () => {
+        if (hovered !== hit) return;
+        setFocus(hit, fly);
+        sounds.play(hit.track.sp);
+      },
+      fly ? DWELL_MS : 40,
+    );
   }
 
   function resetView(): void {
@@ -259,6 +271,7 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
   function releaseFocus(): void {
     window.clearTimeout(dwellTimer);
     focus = null;
+    focusFlew = false;
     card.hidden = true;
     Object.assign(target, { lon: view.lon, lat: view.lat, k: view.k });
   }
@@ -360,12 +373,17 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
     }
     const hit = pointerAt(e);
     if (hit) {
+      // A click is a deliberate choice: fly there and keep the view until Reset.
       window.clearTimeout(dwellTimer);
       hovered = hit;
-      if (hit !== focus) setFocus(hit);
+      steered = true;
+      if (hit !== focus || !focusFlew) setFocus(hit, true);
       sounds.play(hit.track.sp);
     } else if (focus) {
-      resetView();
+      window.clearTimeout(dwellTimer);
+      hovered = null;
+      sounds.stop();
+      releaseFocus(); // clicking empty ocean clears the highlight and leaves the camera alone
     }
   });
   canvas.addEventListener("pointercancel", endPress);
@@ -432,7 +450,7 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
     canvas.height = Math.round(H * dpr);
     canvas.style.height = `${H}px`;
     backgroundKey = "";
-    if (focus) Object.assign(target, focusView(focus));
+    if (focus && focusFlew) Object.assign(target, focusView(focus));
     kick();
   }
 

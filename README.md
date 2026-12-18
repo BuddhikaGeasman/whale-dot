@@ -46,6 +46,7 @@ Sound is off until the visitor turns it on. The choice is stored in `localStorag
 
 - The globe projects fixes with a few dot products instead of d3 per point, tests hovers at most once per frame, and paints the sea and coastlines once per view into a cached canvas. Sharper 50 m coastlines load after the page is up and are used once the globe is zoomed and still.
 - Dot charts cache their static layers after the intro and redraw only the dots that are hovered or shrinking back.
+- Globe input has one fixed priority. Dragging always wins and cancels any follow. Before you have steered the globe, resting on a line flies to it. After you drag, zoom or click, hovering a line only highlights it in place (card and sound, no camera move), and clicking a line flies to it. Clicking empty ocean clears the highlight without moving the view.
 - Dragging or zooming the globe stops its idle spin until Reset. Plain scrolling still scrolls the page; Ctrl or ⌘ plus scroll zooms.
 - Animations respect `prefers-reduced-motion`.
 - Production bundle: about 53 KB of JavaScript and 2 KB of CSS, gzipped, plus the lazy 179 KB land outline.
