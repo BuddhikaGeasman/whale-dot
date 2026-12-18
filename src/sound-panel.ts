@@ -1,4 +1,4 @@
-import type { WhaleSounds } from "./audio";
+import type { SoundMode, WhaleSounds } from "./audio";
 import { SPECIES, type SpeciesId } from "./palette";
 
 const MODE_HELP = {
@@ -53,7 +53,7 @@ export function mountSoundPanel(root: HTMLElement, sounds: WhaleSounds): void {
   };
   volume.addEventListener("input", () => sounds.setVolume(Number(volume.value) / 100));
   levels.forEach((input) => input.addEventListener("input", () => sounds.setLevel(input.dataset.level as SpeciesId, Number(input.value) / 100)));
-  modes.forEach((btn) => btn.addEventListener("click", () => sounds.setMode(btn.dataset.mode as "hover" | "mix")));
+  modes.forEach((btn) => btn.addEventListener("click", () => sounds.setMode(btn.dataset.mode as SoundMode)));
 
   sounds.subscribe((state) => {
     show(volume, state.volume);
