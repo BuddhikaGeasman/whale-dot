@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>whale·dot: where whales travel</title>
+    <meta name="description" content="Satellite tracks and sighting density for humpback, blue and sperm whales, drawn from open data. Hover a path to hear the species." />
+    <meta name="theme-color" content="#050407" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="#top">whale<span>·</span>dot</a>
+      <nav>
+        <a href="#map">Migration</a>
+        <a href="#summary">Numbers</a>
+        <a href="#flow">Calendar</a>
+        <a href="#density">Presence</a>
+        <a href="#credits">Credits</a>
+      </nav>
+      <button class="sound" type="button" data-sound-toggle aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="slash" d="M16 9l5 6m0-6l-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span data-sound-label>Sound off</span>
+      </button>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <p class="kicker">Open data · satellite tags · ocean records</p>
+        <h1>Where whales go,<br />and how far.</h1>
+        <p class="lede">
+          Each line is one whale carrying a satellite tag. Rest the pointer on a path and the globe turns to follow that whale; with sound on, you hear its species.
+        </p>
+      </section>
+
+      <section id="map" class="panel"></section>
+      <section id="summary" class="panel"></section>
+      <section id="share" class="panel"></section>
+      <section id="flow" class="panel"></section>
+      <section id="density" class="panel"></section>
+      <section id="credits" class="panel"></section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

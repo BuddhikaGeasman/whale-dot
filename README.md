@@ -1,1 +1,54 @@
-# whale-dot
+# whale·dot
+
+A static site that shows where whales travel, drawn from open data. Built with Vite, TypeScript and d3, using [Bun](https://bun.sh) as package manager and script runner. It deploys to GitHub Pages from a GitHub Actions workflow.
+
+## What is on the page
+
+| Section | What it shows | Interaction |
+| --- | --- | --- |
+| Migration paths | A slowly turning globe with one line per tagged whale | Rest the pointer on a line: the globe turns and zooms to that whale, the track draws itself from the first day to the last, and that species' call plays (if sound is on) |
+| The journey in numbers | Headline totals and an arc chart of the 14 longest journeys | Numbers count up and arcs draw in when scrolled into view |
+| How the tags split | A 10 by 10 dot grid and two bars: humpback share of whales and of distance | Animates once on load. Hover a bar to flip to the other measure |
+| When tags were reporting | Calendar dot grid, one dot per day, sized by whales tracked and coloured by speed | Hover a dot for its day. Species buttons show one block at a time |
+| Where whales are seen | Dot-matrix world map of OBIS record counts | Hover a dot for its patch, record count and share |
+
+One palette runs through the site: black ground and a purple to pink to orange to pale yellow ramp, sampled from the reference images. Species are only colour coded on the globe and in the share chart. Elsewhere colour means a value.
+
+## Run it
+
+```sh
+bun install
+bun run dev      # local site
+bun run build    # type-check and build into dist/
+```
+
+## Data
+
+The site only loads small files from `public/data/` and `public/sounds/`. Scripts build them and the results are committed, so the deploy never calls an outside API.
+
+| File | Script | Source | License kept |
+| --- | --- | --- | --- |
+| `tracks.json` | `scripts/fetch-tracks.mjs` | Satellite tag fixes from GBIF (SCAR RAATD humpbacks, Antarctic blue whale tags, BOEM sperm whale tags) | CC0 and CC BY records only |
+| `density.json` | `scripts/fetch-density.mjs` | Record counts per grid cell from OBIS | Totals only, no individual records |
+| `sounds.json`, `sounds/*.mp3` | `scripts/build-sounds.mjs` | Wikimedia Commons recordings by NOAA and a PLOS ONE paper | Public domain and CC BY |
+
+Refresh with `bun run data` and `bun run sounds` (the sound script needs `ffmpeg`). Raw downloads are cached in `data/raw/`, which is git-ignored.
+
+`tracks.json` feeds the globe, the summary numbers, the share chart and the calendar grid. Tracks are cleaned before publishing: fixes that imply a speed above 20 km/h are dropped, positions are thinned to one per day, and tags with under 7 days of data are skipped.
+
+Not used: Movebank (downloads need a login) and Happywhale (its GBIF records are CC BY-NC).
+
+## Sound
+
+Sound is off until the visitor turns it on. The choice is stored in `localStorage` under `whale-dot:sound`. Hovering a path plays that species' clip (3 to 4 seconds, fading in and out), and only one clip plays at a time. Browsers block audio until the first click on a page, and the page says so. Credits are listed on the page.
+
+## Performance notes
+
+- The globe projects fixes with a few dot products instead of d3 per point, tests hovers at most once per frame, and paints the sea and coastlines once per view into a cached canvas. Sharper 50 m coastlines load after the page is up and are used once the globe is zoomed and still.
+- Dot charts cache their static layers after the intro and redraw only the dots that are hovered or shrinking back.
+- Animations respect `prefers-reduced-motion`.
+- Production bundle: about 53 KB of JavaScript and 2 KB of CSS, gzipped, plus the lazy 179 KB land outline.
+
+## Deploy
+
+`.github/workflows/pages.yml` builds with Bun and deploys `dist/` to GitHub Pages on every push to `main`. In the repository settings, set Pages to deploy from **GitHub Actions**.

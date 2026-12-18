@@ -1,0 +1,38 @@
+{
+  "humpback": {
+    "file": "sounds/humpback.mp3",
+    "seconds": 4,
+    "title": "Humpback song, New Caledonia 2010",
+    "creator": "Garland E, Gedamke J, Rekdahl M, Noad M, Garrigue C, Gales N",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "origin": "Acoustic File S3, PLOS ONE (2013), doi:10.1371/journal.pone.0079422",
+    "note": "",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Humpback-Whale-Song-on-the-Southern-Ocean-Feeding-Grounds-Implications-for-Cultural-Transmission-pone.0079422.s003.oga",
+    "sourceStart": 43.5
+  },
+  "blue": {
+    "file": "sounds/blue.mp3",
+    "seconds": 4,
+    "title": "Southern blue whale call",
+    "creator": "NOAA Pacific Marine Environmental Laboratory",
+    "license": "Public domain (US government work)",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NOAA",
+    "origin": "https://www.pmel.noaa.gov/acoustics/whales/sounds/sounds_whales_blue.html",
+    "note": "Sped up 10 times by NOAA so the low-frequency call is audible.",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Blue_Whale_South_Pacific.ogg",
+    "sourceStart": 4.25
+  },
+  "sperm": {
+    "file": "sounds/sperm.mp3",
+    "seconds": 3,
+    "title": "Sperm whale clicks",
+    "creator": "NOAA Southwest Fisheries Science Center",
+    "license": "Public domain (US government work)",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NOAA",
+    "origin": "https://www.fisheries.noaa.gov/west-coast/science-data/marine-mammal-sounds",
+    "note": "",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sperm_Whale_Normal_Clicks.ogg",
+    "sourceStart": 64
+  }
+}
