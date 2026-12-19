@@ -15,7 +15,7 @@ const BUMPS: [number, number][] = [
   [332, 54],
 ];
 
-export interface CutoutOptions {
+interface CutoutOptions {
   /** Draws a paper spout above the blowhole, for the loading state. */
   spout?: boolean;
 }
