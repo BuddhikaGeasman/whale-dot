@@ -81,7 +81,12 @@ function segmentDistance2(px: number, py: number, ax: number, ay: number, bx: nu
   return cx * cx + cy * cy;
 }
 
-export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds): void {
+export interface GlobeHandle {
+  /** Scrolls nothing; turns the globe to one tagged whale and draws its track. */
+  showTrack(trackId: string): void;
+}
+
+export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds): GlobeHandle {
   const prepared = tracks.map(prepare);
   const bySpecies = SPECIES.map((s) => ({ species: s, list: prepared.filter((p) => p.track.sp === s.id) }));
   const hidden = new Set<SpeciesId>();
@@ -107,10 +112,11 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
         <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button>
         <button type="button" data-zoom="home">Reset</button>
+        <button type="button" class="explore" data-explore aria-pressed="false">Explore</button>
       </div>
     </div>
     <p class="now-playing" aria-live="polite"></p>
-    <p class="fine">Distances are straight lines between daily positions, so real swims are longer. Tracks with fewer than 7 days of data are left out. Press Reset, or move off the globe while following a whale, to zoom back out. Ctrl or ⌘ plus scroll also zooms.</p>`;
+    <p class="fine">Distances are straight lines between daily positions, so real swims are longer. Tracks with fewer than 7 days of data are left out. Press Reset, or move off the globe while following a whale, to zoom back out. Ctrl or ⌘ plus scroll also zooms. On a phone, tap Explore to drag the globe in any direction and pinch to zoom, then tap Done to scroll the page again.</p>`;
 
   const stage = root.querySelector<HTMLElement>(".stage")!;
   const canvas = root.querySelector<HTMLCanvasElement>("canvas")!;
@@ -322,7 +328,32 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
   // Hit testing walks every fix, so it runs at most once per frame however fast the pointer moves.
   let moveX = 0;
   let moveY = 0;
+  // Touch only: two fingers pinch to zoom, and the Explore button lets one finger drag in every direction.
+  const fingers = new Map<number, { x: number; y: number }>();
+  let pinchGap = 0;
+  let pinched = false; // true from the second finger down until every finger is up
+  const gapBetweenFingers = () => {
+    const [a, b] = [...fingers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  root.querySelector<HTMLButtonElement>("[data-explore]")!.addEventListener("click", (e) => {
+    const on = stage.classList.toggle("is-exploring");
+    const btn = e.currentTarget as HTMLButtonElement;
+    btn.setAttribute("aria-pressed", String(on));
+    btn.textContent = on ? "Done" : "Explore";
+  });
   canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) {
+        pinchGap = gapBetweenFingers();
+        pinched = true;
+        press = null;
+        dragged = false;
+        coasting = false;
+        return;
+      }
+    }
     press = { x: e.clientX, y: e.clientY };
     dragged = false;
     coasting = false;
@@ -333,6 +364,15 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
   });
   canvas.addEventListener("pointermove", (e) => {
     pointerInside = true;
+    if (fingers.has(e.pointerId)) {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) {
+        const gap = gapBetweenFingers();
+        if (pinchGap > 0) zoomBy(gap / pinchGap);
+        pinchGap = gap;
+        return;
+      }
+    }
     if (press && !dragged && Math.hypot(e.clientX - press.x, e.clientY - press.y) > DRAG_PX) {
       dragged = true;
       steered = true;
@@ -357,14 +397,23 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
       });
     }
   });
-  const endPress = () => {
+  const endPress = (e?: PointerEvent) => {
+    if (e && fingers.delete(e.pointerId) && pinched) {
+      if (fingers.size === 0) pinched = false;
+      press = null; // a finger left behind after a pinch must not count as a tap or a drag
+      dragged = false;
+      return;
+    }
     press = null;
     dragged = false;
     canvas.classList.remove("is-dragging");
   };
   canvas.addEventListener("pointerup", (e) => {
     const wasDrag = dragged;
-    endPress();
+    const wasPinch = pinched;
+    endPress(e);
+    if (fingers.size === 0) pinched = false;
+    if (wasPinch) return;
     if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     if (wasDrag) {
       // A flick keeps turning and slows down; a drag that ended at rest stays put.
@@ -387,7 +436,7 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
       releaseFocus(); // clicking empty ocean clears the highlight and leaves the camera alone
     }
   });
-  canvas.addEventListener("pointercancel", endPress);
+  canvas.addEventListener("pointercancel", (e) => endPress(e));
   canvas.addEventListener("dblclick", (e) => {
     const box = canvas.getBoundingClientRect();
     const point = unproject(e.clientX - box.left, e.clientY - box.top);
@@ -697,4 +746,18 @@ export function mountMap(root: HTMLElement, tracks: Track[], sounds: WhaleSounds
         /* the bundled outline stays */
       });
   }, 1200);
+
+  return {
+    showTrack(trackId) {
+      const p = prepared.find((q) => q.track.id === trackId);
+      if (!p) return;
+      hidden.delete(p.track.sp);
+      root.querySelector<HTMLElement>(`[data-species="${p.track.sp}"]`)?.setAttribute("aria-pressed", "true");
+      window.clearTimeout(dwellTimer);
+      steered = true;
+      hovered = p;
+      setFocus(p, true);
+      sounds.play(p.track.sp);
+    },
+  };
 }

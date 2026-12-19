@@ -45,7 +45,7 @@ export function mountSummary(root: HTMLElement, tracks: Track[]): void {
     .map(
       ({ t, r, geometry }, i) => `<path class="arc-track" d="${arcPath(geometry, SWEEP)}"/>
         <path class="arc-bar" data-arc="${i}" fill="${speciesById(t.sp).color}"/>
-        <text x="-8" y="${-r + 4}" text-anchor="end">${nf.format(t.km)} km</text>`,
+        <text class="arc-label${i % 2 ? " alt" : ""}" x="-8" y="${-r + 4}" text-anchor="end">${nf.format(t.km)} km</text>`,
     )
     .join("");
   const ticks = [0.25, 0.5, 0.75, 1]
@@ -76,7 +76,7 @@ export function mountSummary(root: HTMLElement, tracks: Track[]): void {
           .join("")}
       </div>
       <figure class="arcs">
-        <svg viewBox="-350 -300 650 590" role="img" aria-label="Arc chart of the ${top.length} longest tracked journeys">
+        <svg viewBox="-350 -300 680 590" role="img" aria-label="Arc chart of the ${top.length} longest tracked journeys">
           <circle class="hub" r="6"/>
           ${ticks}
           ${arcs}

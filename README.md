@@ -6,6 +6,7 @@ A static site that shows where whales travel, drawn from open data. Built with V
 
 | Section | What it shows | Interaction |
 | --- | --- | --- |
+| The commuter (chapter 1) | The longest humpback that swam from the Antarctic to the tropics: a paper-cut whale rides its real route, with a km counter and the day and date | Scroll to it. Links in the chapter fly the globe to this whale, play a humpback, and jump to the ranked journeys and the calendar |
 | Migration paths | A slowly turning globe with one line per tagged whale | Drag to turn it (a flick keeps coasting), double-click anywhere to zoom in there, use the +, − and Reset buttons or the keyboard (arrows, + and −, 0). Rest the pointer on a line: the globe turns and zooms to that whale, the track draws itself from the first day to the last, and that species' call plays (if sound is on) |
 | The journey in numbers | Headline totals and an arc chart of the 14 longest journeys | Numbers count up and arcs draw in when scrolled into view |
 | How the tags split | A 10 by 10 dot grid and two bars: humpback share of whales and of distance | Animates once on load. Hover a bar to flip to the other measure |
@@ -48,7 +49,7 @@ Six species have a clip: humpback, sperm, blue, fin, orca and right whale. Gray 
 
 The sliders button next to the sound toggle opens a panel with:
 
-- **Volume** for everything.
+- **Volume** for everything. It starts at 50%.
 - **Follow hover:** only the species whose line is under the pointer is audible.
 - **Mix:** every species plays at half level, and the hovered one comes forward.
 - **A level for each species.**
@@ -60,9 +61,10 @@ The on/off choice is stored in `localStorage` under `whale-dot:sound`, and the m
 - The globe projects fixes with a few dot products instead of d3 per point, tests hovers at most once per frame, and paints the sea and coastlines once per view into a cached canvas. Sharper 50 m coastlines load after the page is up and are used once the globe is zoomed and still.
 - Dot charts cache their static layers after the intro and redraw only the dots that are hovered or shrinking back.
 - Globe input has one fixed priority. Dragging always wins and cancels any follow. Before you have steered the globe, resting on a line flies to it. After you drag, zoom or click, hovering a line only highlights it in place (card and sound, no camera move), and clicking a line flies to it. Clicking empty ocean clears the highlight without moving the view.
-- Dragging or zooming the globe stops its idle spin until Reset. Plain scrolling still scrolls the page; Ctrl or ⌘ plus scroll zooms.
+- Dragging or zooming the globe stops its idle spin until Reset. Plain scrolling still scrolls the page; Ctrl or ⌘ plus scroll zooms. On touch screens, a vertical drag scrolls the page until the Explore button is on; then one finger drags the globe in any direction, two fingers pinch to zoom, and Done gives scrolling back.
 - Animations respect `prefers-reduced-motion`.
-- Production bundle: about 53 KB of JavaScript and 2 KB of CSS, gzipped, plus the lazy 179 KB land outline.
+- The loading whale (`src/cutout.ts`) is drawn in SVG and shown only while the data files download. The same paper whale rides the route in chapter 1.
+- Production bundle: about 61 KB of JavaScript and 3 KB of CSS, gzipped, plus the lazy 179 KB land outline.
 
 ## Deploy
 

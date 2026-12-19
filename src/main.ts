@@ -7,9 +7,18 @@ import { mountMap } from "./map";
 import { mountShare } from "./share";
 import { mountSoundPanel } from "./sound-panel";
 import { mountSummary } from "./summary";
+import { mountCommuter } from "./story";
+import { whaleCutoutSvg } from "./cutout";
 import { WHALES, type WhaleId } from "./palette";
 
 const el = (id: string) => document.getElementById(id)!;
+
+// The paper whale blows its spout while the data files download.
+const loading = document.createElement("div");
+loading.className = "loading";
+loading.setAttribute("role", "status");
+loading.innerHTML = `${whaleCutoutSvg({ spout: true })}<p>Waking the whales…</p>`;
+document.querySelector(".hero")!.after(loading);
 
 const [tracksFile, density, soundCredits] = await Promise.all([
   loadJson<TracksFile>("data/tracks.json"),
@@ -20,12 +29,16 @@ const [tracksFile, density, soundCredits] = await Promise.all([
 const sounds = new WhaleSounds(soundCredits);
 mountSoundPanel(document.querySelector<HTMLElement>("[data-sound-settings]")!, sounds);
 
-mountMap(el("map"), tracksFile.tracks, sounds);
+const globe = mountMap(el("map"), tracksFile.tracks, sounds);
+mountCommuter(el("commuter"), tracksFile.tracks, globe, sounds);
 mountSummary(el("summary"), tracksFile.tracks);
 mountShare(el("share"), tracksFile.tracks);
 mountFlow(el("flow"), tracksFile.tracks);
 mountDensity(el("density"), density, sounds);
 mountCredits(el("credits"));
+loading.classList.add("is-done");
+loading.addEventListener("transitionend", () => loading.remove(), { once: true });
+window.setTimeout(() => loading.remove(), 1000);
 
 // Every toggle button on the page (header and the hint under the map) shares one state.
 document.addEventListener("click", (e) => {

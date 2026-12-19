@@ -45,7 +45,7 @@ function readEnabled(): boolean {
 
 function readPrefs(): Prefs {
   const levels = Object.fromEntries(WHALES.map((w) => [w.id, 1])) as Levels;
-  const prefs: Prefs = { volume: 0.8, mode: "hover", levels };
+  const prefs: Prefs = { volume: 0.5, mode: "hover", levels };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "null") as Partial<Prefs> | null;
     if (saved) {
